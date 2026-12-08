@@ -4,7 +4,7 @@ FROM node:24-alpine AS builder
 WORKDIR /app
 
 # Build-time configuration. Anything VITE_* ends up in the JS bundle.
-ARG VITE_BESZEL_URL=http://100.85.194.78:8090
+ARG VITE_BESZEL_URL=http://100.64.0.1:8090
 ARG VITE_PB_EMAIL=
 ARG VITE_PB_PASSWORD=
 ARG VITE_SYSTEM_FLAGS=

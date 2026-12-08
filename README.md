@@ -9,14 +9,13 @@
 ## 部署（Vercel）
 
 生产环境由 Vercel 构建并托管静态前端。`VITE_BESZEL_URL`、只读 PocketBase
-服务账号和旗帜映射配置在 Vercel 项目环境变量中。corp172-dev 不再运行
-Komodo `beszel-ui` stack。
+服务账号和旗帜映射配置在 Vercel 项目环境变量中。
 
 ## 本地开发
 
 ```bash
 cp .env.example .env
-# 编辑 .env，把 VITE_BESZEL_URL 指向你的 Beszel 中心（例如 http://100.85.194.78:8090）
+# 编辑 .env，把 VITE_BESZEL_URL 指向你的 Beszel 中心（例如 http://100.64.0.1:8090 或 https://beszel.example.com）
 pnpm install
 pnpm dev
 ```
@@ -26,7 +25,7 @@ pnpm dev
 ## CORS
 
 浏览器直连 Beszel，因此 Beszel 中心必须允许来自本 UI 的源。在 Beszel 服务端
-（例如 `rn-direct` 的 `homelab-beszel` stack）的 env 中加入：
+（例如 Beszel Docker / Compose 服务）的 env 中加入：
 
 ```
 BESZEL_CORS_ORIGINS=https://beszel-ui.vercel.app,http://127.0.0.1:5173
@@ -49,7 +48,7 @@ pnpm preview     # 本地预览构建产物
 
 ```bash
 docker build \
-  --build-arg VITE_BESZEL_URL=http://100.85.194.78:8090 \
+  --build-arg VITE_BESZEL_URL=http://100.64.0.1:8090 \
   -t beszel-ui:local .
 docker run --rm -p 127.0.0.1:8091:80 beszel-ui:local
 ```

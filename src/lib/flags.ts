@@ -5,7 +5,7 @@
  * object mapping system identifiers (name, hostname, or info.h) to ISO 3166-1
  * alpha-2 country codes. Example:
  *
- *   VITE_SYSTEM_FLAGS={"rn-direct":"cn","ddrk":"us","jph2":"jp"}
+ *   VITE_SYSTEM_FLAGS={"edge-gw-01":"cn","vps-us-01":"us","vps-jp-01":"jp"}
  *
  * We deliberately do NOT call a GeoIP API at runtime: the system host field is
  * often a tailscale or RFC1918 address that public GeoIP services cannot
