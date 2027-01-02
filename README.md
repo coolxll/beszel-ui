@@ -21,9 +21,12 @@ pnpm dev
 VITE_NO_AUTH=true pnpm dev
 ```
 
-## 环境变量配置（`VITE_SYSTEM_META`）
+## 环境变量配置（`VITE_SYSTEM_META` / `VITE_BESZEL_CONSOLE_URL`）
 
-除 `VITE_BESZEL_URL`（以及可选的只读服务账号 `VITE_PB_EMAIL` / `VITE_PB_PASSWORD`）外，可通过单个 JSON 环境变量 `VITE_SYSTEM_META` 为每台主机配置展示与流量元数据（按 `name` / `host` / `hostname` 不区分大小写匹配，并与旧版 `VITE_SYSTEM_FLAGS` 自动兼容合并）：
+除 `VITE_BESZEL_URL`（以及可选的只读服务账号 `VITE_PB_EMAIL` / `VITE_PB_PASSWORD`）外，还支持：
+
+- `VITE_BESZEL_CONSOLE_URL`（可选）：侧边栏与报警页「Beszel 控制台」外链地址，未设置时默认回退到 `VITE_BESZEL_URL`（适合 API 直连走 Tailscale/内网地址、控制台管理走公网/SSO 域名的场景，例如 `https://beszel.example.com`）。
+- `VITE_SYSTEM_META`（推荐）：单个 JSON 环境变量，为每台主机配置展示、全球地图地区与流量元数据（按 `name` / `host` / `hostname` 不区分大小写匹配，并与旧版 `VITE_SYSTEM_FLAGS` 自动兼容合并）：
 
 ```json
 {
@@ -81,7 +84,7 @@ docker run --rm -p 127.0.0.1:8091:80 beszel-ui:local
 
 ## 核心功能
 
-- **总览（`/`）**：动态分组 Tab、在线/离线筛选、多维排序（默认离线置顶）、卡片 / 紧凑表格视图切换（偏好持久化）；离线主机高亮边框、指标置灰显示 `—` 与相对离线时长；硬件规格 pill（读取 Beszel 0.21 `system_details`）、路线标签、到期倒计时、异常微标（systemd 异常、安全更新、温度、电池）、今日/周期流量与 VPS 配额条；浏览器标签标题与动态 SVG Favicon 离线角标。
+- **总览（`/`）**：可折叠哪吒风格 SVG 全球节点分布地图（基于 Natural Earth 110m 离线路径，按 `flag` 点亮地区、脉冲标记、悬浮展示主机实时 CPU/内存、点击联动地区筛选）、动态分组 Tab、在线/离线筛选、多维排序（默认离线置顶）、卡片 / 紧凑表格视图切换（偏好持久化）；离线主机高亮边框、指标置灰显示 `—` 与相对离线时长；硬件规格 pill（读取 Beszel 0.21 `system_details`）、路线标签、到期倒计时、异常微标（systemd 异常、安全更新、温度、电池）、今日/周期流量与 VPS 配额条；浏览器标签标题与动态 SVG Favicon 离线角标。
 - **主机详情（`/servers/:id`）**：`1h / 12h / 24h / 7d / 30d` 时间范围（严格按 `1m / 10m / 20m / 120m / 480m` 过滤）与 `Avg / Max 1m` 切换、多图联动十字线（Mouseover Sync）、CPU 分项（`cpub` + `steal > 5%` 高亮）、内存（含 Buff/Cache）、Swap、Load Average、磁盘与 IO、网络、电池、网卡明细表、Systemd 服务与网络探测摘要。
 - **网络探测（`/network`）**：读取 `network_monitors` & `network_monitor_stats`（微秒级 Wire 精度转毫秒），支持多节点按目标对比、抖动（Jitter）、丢包红竖线标记、削峰（PeakCut P95/IQR）开关与 HTTPS 证书到期倒计时。
 - **流量（`/traffic`）**：按非重叠时间桶（`480m → 120m → 20m → 1m`）独立累加，避免跨桶交错误触计数器归零；默认过滤 `lo` / `docker*` / `veth*` / `tailscale*` / `tun*` 等虚拟网卡，支持自定义账单周期重置日与单向/双向配额。

@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { LayoutGrid, Table2 } from 'lucide-react'
 import { useSystems } from '../hooks/SystemsContext'
 import { useNetworkTraffic } from '../hooks/useNetworkTraffic'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { aggregateFleet } from '../lib/fleet'
+import { normalizeCountryCode } from '../lib/meta'
 import ServerCard from '../components/ServerCard'
 import ServerTable from '../components/ServerTable'
 import FleetStatsBar from '../components/FleetStatsBar'
+
+const GlobalMap = lazy(() => import('../components/GlobalMap'))
 
 type StatusFilter = 'all' | 'up' | 'down'
 type SortKey = 'default' | 'name' | 'cpu' | 'mem' | 'traffic'
@@ -20,6 +23,7 @@ export default function DashboardPage() {
     useSystems()
   const { traffic } = useNetworkTraffic(systems, meta)
   const [query, setQuery] = useState('')
+  const [selectedRegion, setSelectedRegion] = useState<string | null>(null)
   const [group, setGroup] = useLocalStorage<string>('beszel-ui:group', 'all')
   const [statusFilter, setStatusFilter] = useLocalStorage<StatusFilter>(
     'beszel-ui:status-filter',
@@ -77,6 +81,10 @@ export default function DashboardPage() {
         }
       }
 
+      if (selectedRegion && normalizeCountryCode(m?.flag) !== selectedRegion) {
+        return false
+      }
+
       if (statusFilter === 'up' && s.status !== 'up') return false
       if (statusFilter === 'down' && s.status === 'up') return false
 
@@ -128,6 +136,7 @@ export default function DashboardPage() {
     latestStats,
     traffic,
     activeGroup,
+    selectedRegion,
     statusFilter,
     sortKey,
     query,
@@ -164,6 +173,22 @@ export default function DashboardPage() {
       </header>
 
       <FleetStatsBar stats={fleet} />
+
+      <Suspense
+        fallback={
+          <div className="h-11 rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/50">
+            全球节点分布 · 加载地图…
+          </div>
+        }
+      >
+        <GlobalMap
+          systems={systems}
+          meta={meta}
+          latestStats={latestStats}
+          selectedRegion={selectedRegion}
+          onSelectRegion={setSelectedRegion}
+        />
+      </Suspense>
 
       {/* Group tabs + status filter + sort + view toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -279,7 +304,16 @@ export default function DashboardPage() {
         <div className="text-sm text-zinc-500">加载中…</div>
       ) : filteredAndSorted.length === 0 ? (
         <div className="rounded-lg border border-dashed border-zinc-300 p-12 text-center text-sm text-zinc-500 dark:border-zinc-800">
-          没有匹配的主机
+          <div>没有匹配的主机</div>
+          {selectedRegion && (
+            <button
+              type="button"
+              onClick={() => setSelectedRegion(null)}
+              className="mt-2 inline-flex items-center rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+            >
+              清除地区筛选
+            </button>
+          )}
         </div>
       ) : viewMode === 'table' ? (
         <ServerTable

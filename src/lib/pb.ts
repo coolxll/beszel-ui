@@ -11,6 +11,15 @@ if (!url) {
 
 export const pb = new PocketBase(url ?? 'http://127.0.0.1:8090')
 
+/**
+ * Official Beszel web console URL opened from external console links.
+ * Defaults to `VITE_BESZEL_URL` (`pb.baseURL`) when `VITE_BESZEL_CONSOLE_URL`
+ * is unset — useful when the browser API connects over a private/Tailscale
+ * origin while human admins open Beszel via a public/SSO domain.
+ */
+export const BESZEL_CONSOLE_URL =
+  (import.meta.env.VITE_BESZEL_CONSOLE_URL as string | undefined)?.trim() || pb.baseURL
+
 // Disable auto-cancellation of duplicate requests; we explicitly manage lifecycles.
 pb.autoCancellation(false)
 

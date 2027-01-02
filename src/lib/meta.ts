@@ -27,6 +27,40 @@ export interface SystemMetaEntry {
 
 export type SystemMetaMap = Record<string, SystemMetaEntry>
 
+const COUNTRY_CODE_ALIASES: Readonly<Record<string, string>> = {
+  uk: 'gb',
+}
+
+/**
+ * Normalize either a 2-letter ISO code ("US", "jp", "uk") or a 2-codepoint
+ * regional-indicator flag emoji ("🇺🇸") into a lowercase ISO 3166-1 alpha-2 code.
+ */
+export function normalizeCountryCode(raw: string | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+
+  if (/^[a-zA-Z]{2}$/.test(trimmed)) {
+    const lower = trimmed.toLowerCase()
+    return COUNTRY_CODE_ALIASES[lower] ?? lower
+  }
+
+  const chars = [...trimmed]
+  if (chars.length === 2) {
+    const cp0 = chars[0]!.codePointAt(0) ?? 0
+    const cp1 = chars[1]!.codePointAt(0) ?? 0
+    const A = 0x1f1e6
+    const Z = 0x1f1ff
+    if (cp0 >= A && cp0 <= Z && cp1 >= A && cp1 <= Z) {
+      const lower =
+        String.fromCharCode(97 + (cp0 - A)) + String.fromCharCode(97 + (cp1 - A))
+      return COUNTRY_CODE_ALIASES[lower] ?? lower
+    }
+  }
+
+  return null
+}
+
 /** Convert a 2-letter ISO code to its regional-indicator emoji (or pass through emoji). */
 export function countryCodeToFlag(code: string | undefined): string | null {
   if (!code) return null

@@ -29,3 +29,24 @@ body {
     "Microsoft YaHei",
     sans-serif;
 }
+
+@keyframes map-pin-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.map-pin-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-pin-pulse 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}

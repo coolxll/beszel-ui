@@ -29,7 +29,13 @@ import {
   parseSystemMeta,
   resolveSystemMeta,
 } from '../src/lib/meta.ts'
-import type { SystemStat } from '../src/lib/types.ts'
+import {
+  aggregateRegions,
+  countryDisplayName,
+  normalizeCountryCode,
+} from '../src/lib/worldMap.ts'
+import { COUNTRY_PINS, WORLD_COUNTRIES } from '../src/lib/worldMapData.ts'
+import type { System, SystemStat } from '../src/lib/types.ts'
 
 const GIB = 1024 ** 3
 
@@ -323,5 +329,76 @@ describe('Beszel 0.21.2 wire schemas (mem tuple/bytes, systemd enums, alerts, os
     assert.equal(formatTime(null), '—')
     assert.notEqual(formatTime('2027-01-02 03:37:33.962Z'), '—')
     assert.notEqual(formatTime(1798861180468), '—')
+  })
+})
+
+describe('world map regions & Natural Earth 110m geometry', () => {
+  it('normalizes ISO alpha-2 codes, UK alias, and flag emojis', () => {
+    assert.equal(normalizeCountryCode('US'), 'us')
+    assert.equal(normalizeCountryCode(' jp '), 'jp')
+    assert.equal(normalizeCountryCode('uk'), 'gb')
+    assert.equal(normalizeCountryCode('🇨🇳'), 'cn')
+    assert.equal(normalizeCountryCode('🇭🇰'), 'hk')
+    assert.equal(normalizeCountryCode('invalid'), null)
+    assert.equal(normalizeCountryCode(''), null)
+    assert.equal(countryDisplayName('sg'), '新加坡')
+    assert.equal(countryDisplayName('us'), '美国')
+  })
+
+  it('includes real Natural Earth country shapes and pins for key regions', () => {
+    const shapeCodes = new Set(WORLD_COUNTRIES.map((c) => c.code))
+    assert.ok(WORLD_COUNTRIES.length >= 170)
+    for (const code of ['cn', 'jp', 'us', 'tw', 'de', 'gb', 'fr', 'nl', 'ca', 'au', 'kr']) {
+      assert.ok(shapeCodes.has(code), `missing shape for ${code}`)
+      assert.ok(COUNTRY_PINS[code], `missing pin for ${code}`)
+    }
+    // City-states covered by precise geographic pins
+    for (const code of ['sg', 'hk', 'mo']) {
+      assert.ok(COUNTRY_PINS[code], `missing pin for ${code}`)
+    }
+  })
+
+  it('aggregates region counts and health status (up / degraded / down)', () => {
+    const makeSys = (id: string, name: string, status: string): System => ({
+      id,
+      collectionId: 'sys',
+      collectionName: 'systems',
+      created: '2027-01-01T00:00:00Z',
+      updated: '2027-01-02T00:00:00Z',
+      name,
+      host: `${name}.lab`,
+      status,
+      info: { cpu: 15, mp: 42 },
+    })
+
+    const systems = [
+      makeSys('1', 'us-a', 'up'),
+      makeSys('2', 'us-b', 'down'),
+      makeSys('3', 'jp-a', 'up'),
+      makeSys('4', 'de-a', 'down'),
+      makeSys('5', 'sg-a', 'up'),
+    ]
+    const meta = new Map([
+      ['1', { flag: 'us', alias: 'US-1' }],
+      ['2', { flag: '🇺🇸', alias: 'US-2' }],
+      ['3', { flag: 'jp' }],
+      ['4', { flag: 'de' }],
+      ['5', { flag: 'sg' }],
+    ])
+    const latestStats = new Map([
+      ['1', { cpu: 22.5, mp: 51.0 }],
+      ['3', { cpu: 9.1, mp: 33.4 }],
+    ])
+
+    const regions = aggregateRegions(systems, meta, latestStats)
+    assert.equal(regions.size, 4)
+    assert.equal(regions.get('us')?.health, 'degraded')
+    assert.equal(regions.get('us')?.upCount, 1)
+    assert.equal(regions.get('us')?.downCount, 1)
+    assert.equal(regions.get('us')?.hosts[0]?.system.id, '2') // offline sorted first
+    assert.equal(regions.get('jp')?.health, 'up')
+    assert.equal(regions.get('de')?.health, 'down')
+    assert.equal(regions.get('sg')?.health, 'up')
+    assert.ok(regions.get('sg')?.pin !== null)
   })
 })

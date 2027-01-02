@@ -5,7 +5,7 @@ import { ExternalLink, Info, LogIn } from 'lucide-react'
 import { useAlerts } from '../hooks/useAlerts'
 import { useSystems } from '../hooks/SystemsContext'
 import { useAuth } from '../auth/AuthContext'
-import { pb } from '../lib/pb'
+import { BESZEL_CONSOLE_URL } from '../lib/pb'
 import { formatTime } from '../lib/format'
 import { isAlertTriggered } from '../lib/metrics'
 import StatusDot from '../components/StatusDot'
@@ -36,31 +36,43 @@ export default function AlertsPage() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-md border border-zinc-200 bg-white p-0.5 text-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <button
-            type="button"
-            onClick={() => setTab('rules')}
-            className={clsx(
-              'rounded px-3 py-1 transition',
-              tab === 'rules'
-                ? 'bg-emerald-500/15 font-medium text-emerald-700 dark:text-emerald-300'
-                : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200',
-            )}
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={BESZEL_CONSOLE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-emerald-500/50 hover:text-emerald-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-emerald-500/50 dark:hover:text-emerald-300"
           >
-            告警规则 ({alerts.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('history')}
-            className={clsx(
-              'rounded px-3 py-1 transition',
-              tab === 'history'
-                ? 'bg-emerald-500/15 font-medium text-emerald-700 dark:text-emerald-300'
-                : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200',
-            )}
-          >
-            触发历史 ({history.length})
-          </button>
+            <ExternalLink size={12} />
+            Beszel 控制台
+          </a>
+
+          <div className="inline-flex rounded-md border border-zinc-200 bg-white p-0.5 text-xs dark:border-zinc-800 dark:bg-zinc-900">
+            <button
+              type="button"
+              onClick={() => setTab('rules')}
+              className={clsx(
+                'rounded px-3 py-1 transition',
+                tab === 'rules'
+                  ? 'bg-emerald-500/15 font-medium text-emerald-700 dark:text-emerald-300'
+                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200',
+              )}
+            >
+              告警规则 ({alerts.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('history')}
+              className={clsx(
+                'rounded px-3 py-1 transition',
+                tab === 'history'
+                  ? 'bg-emerald-500/15 font-medium text-emerald-700 dark:text-emerald-300'
+                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200',
+              )}
+            >
+              触发历史 ({history.length})
+            </button>
+          </div>
         </div>
       </header>
 
@@ -77,27 +89,27 @@ export default function AlertsPage() {
             <div className="space-y-2">
               <div className="font-medium">当前使用只读服务账号登录，未查到告警记录</div>
               <p className="text-xs leading-relaxed text-amber-800/90 dark:text-amber-300/90">
-                Beszel 的 <code>alerts</code> 与 <code>alerts_history</code> 集合按用户隔离（PocketBase 规则为{' '}
-                <code>user = @request.auth.id</code>），只读服务账号不会看到其他管理员创建的个人告警规则。如需查看完整告警与历史，请切换个人 / 管理员账号登录，或直接前往 Beszel 官方控制台。
+                Beszel 的 <code>alerts</code> 与 <code>alerts_history</code> 集合默认按用户隔离（PocketBase 规则为{' '}
+                <code>user = @request.auth.id</code>），只读服务账号可能无法看到其他管理员创建的个人告警规则。如需查看或管理完整告警，可直接前往 Beszel 官方控制台（支持 SSO），或按需切换个人 / 管理员账号登录。
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-1">
+                <a
+                  href={BESZEL_CONSOLE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500"
+                >
+                  <ExternalLink size={12} />
+                  打开 Beszel 控制台
+                </a>
                 <Link
                   to="/login"
                   state={{ from: '/alerts' }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500"
-                >
-                  <LogIn size={12} />
-                  使用个人 / 管理员账号登录
-                </Link>
-                <a
-                  href={pb.baseURL}
-                  target="_blank"
-                  rel="noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/70 bg-white/80 px-3 py-1.5 text-xs font-medium text-amber-900 transition hover:bg-white dark:border-amber-800 dark:bg-zinc-900 dark:text-amber-200 dark:hover:bg-zinc-800"
                 >
-                  <ExternalLink size={12} />
-                  打开 Beszel 官方控制台
-                </a>
+                  <LogIn size={12} />
+                  切换密码账号登录（可选）
+                </Link>
               </div>
             </div>
           </div>

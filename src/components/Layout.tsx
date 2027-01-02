@@ -5,6 +5,7 @@ import {
   Bell,
   Boxes,
   Cog,
+  ExternalLink,
   Globe,
   LayoutDashboard,
   LogOut,
@@ -17,7 +18,7 @@ import {
 import clsx from 'clsx'
 import { useAuth } from '../auth/AuthContext'
 import { useTheme } from '../theme'
-import { NO_AUTH } from '../lib/pb'
+import { BESZEL_CONSOLE_URL, NO_AUTH } from '../lib/pb'
 import { SystemsProvider, useSystems } from '../hooks/SystemsContext'
 import { useDocumentStatus } from '../hooks/useDocumentStatus'
 import ErrorBoundary from './ErrorBoundary'
@@ -126,6 +127,15 @@ export default function Layout() {
           ))}
         </nav>
         <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
+          <a
+            href={BESZEL_CONSOLE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mb-1 flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+          >
+            <ExternalLink size={12} />
+            Beszel 控制台
+          </a>
           <button
             onClick={toggle}
             className="mb-2 flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"

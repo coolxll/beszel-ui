@@ -39,7 +39,7 @@ export function useAlerts(systemId?: string) {
     const load = async () => {
       try {
         const filter = systemId ? `system = "${systemId}"` : undefined
-        const [alertList, historyResult] = await Promise.all([
+        const [primaryAlerts, historyResult] = await Promise.all([
           pb.collection('alerts').getFullList<Alert>({
             sort: '-triggered,-updated',
             filter,
@@ -52,6 +52,19 @@ export function useAlerts(systemId?: string) {
             })
             .catch(() => ({ items: [] as AlertHistory[] })),
         ])
+        // Optional read-only PocketBase view fallback for hubs where `alerts`
+        // stays user-scoped (`user = @request.auth.id`). Silently ignored when
+        // the hub does not define `alerts_readonly`.
+        const alertList =
+          primaryAlerts.length > 0
+            ? primaryAlerts
+            : await pb
+                .collection('alerts_readonly')
+                .getFullList<Alert>({
+                  sort: '-triggered,name',
+                  filter,
+                })
+                .catch(() => [] as Alert[])
         if (!cancelled) {
           setAlerts(alertList)
           setHistory(historyResult.items)
