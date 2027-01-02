@@ -5,6 +5,8 @@ import Layout from './components/Layout'
 import LoginPage from './auth/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import ServerDetailPage from './pages/ServerDetailPage'
+import NetworkPage from './pages/NetworkPage'
+import ServicesPage from './pages/ServicesPage'
 import ContainersPage from './pages/ContainersPage'
 import AlertsPage from './pages/AlertsPage'
 import TrafficPage from './pages/TrafficPage'
@@ -26,9 +28,6 @@ function RequireAuth() {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
   if (!isAuthed && HAS_SERVICE_ACCOUNT) {
-    // Service account failed to authenticate; do not redirect to /login
-    // because credentials are baked in and a manual login page would be
-    // misleading. Show a clear error instead.
     return (
       <div className="flex min-h-screen items-center justify-center p-6">
         <div className="max-w-md rounded-lg border border-red-300 bg-red-50 p-6 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
@@ -55,8 +54,10 @@ export const router = createBrowserRouter([
         children: [
           { path: '/', element: <DashboardPage /> },
           { path: '/servers/:id', element: <ServerDetailPage /> },
-          { path: '/containers', element: <ContainersPage /> },
+          { path: '/network', element: <NetworkPage /> },
           { path: '/traffic', element: <TrafficPage /> },
+          { path: '/services', element: <ServicesPage /> },
+          { path: '/containers', element: <ContainersPage /> },
           { path: '/alerts', element: <AlertsPage /> },
         ],
       },

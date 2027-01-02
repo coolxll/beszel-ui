@@ -1,11 +1,13 @@
-import { diskMetrics, networkRates, type StatsPayload } from './metrics'
-import type { System } from './types'
+import { formatCompactMemory } from './format.ts'
+import { diskMetrics, memoryMetrics, networkRates, type StatsPayload } from './metrics.ts'
+import type { SystemMetaEntry } from './meta'
+import type { System, SystemDetails } from './types'
 
-/** Beszel `info.os` enum → display metadata. Values from beszel-agent source. */
+/** Beszel `info.os` / `system_details.os` enum → display metadata (Beszel `entities/system`). */
 export const OS_META: Record<number, { label: string; emoji: string }> = {
   0: { label: 'Linux', emoji: '🐧' },
-  1: { label: 'Windows', emoji: '🪟' },
-  2: { label: 'macOS', emoji: '🍎' },
+  1: { label: 'macOS', emoji: '🍎' },
+  2: { label: 'Windows', emoji: '🪟' },
   3: { label: 'FreeBSD', emoji: '😈' },
   4: { label: 'OpenBSD', emoji: '🐡' },
   5: { label: 'NetBSD', emoji: '🚩' },
@@ -14,6 +16,85 @@ export const OS_META: Record<number, { label: string; emoji: string }> = {
 
 export function osMeta(os: number | undefined) {
   return OS_META[os ?? -1] ?? { label: 'OS', emoji: '💻' }
+}
+
+/** Shorten verbose OS names (e.g. "Ubuntu 24.04.1 LTS" -> "Ubuntu 24.04"). */
+export function shortOsName(osName: string | undefined, osEnum: number | undefined): string {
+  if (!osName) return osMeta(osEnum).label
+  return osName
+    .replace(/\s+GNU\/Linux/i, '')
+    .replace(/\s+LTS$/i, '')
+    .replace(/^(\S+\s+\d+\.\d+)\.\d+/, '$1')
+    .trim()
+}
+
+export interface ResolvedSystemSpecs {
+  hostname: string
+  os: number | undefined
+  osLabel: string
+  osShort: string
+  osEmoji: string
+  kernel?: string
+  arch?: string
+  cpuModel?: string
+  cores?: number
+  threads?: number
+  sockets?: number
+  podman: boolean
+  agentVersion?: string
+  memTotalBytes?: number
+  memUsedBytes?: number
+  memPercent?: number
+  memBuffCacheBytes?: number
+  hardwarePill: string | null
+  hwSummary?: string
+}
+
+/**
+ * Resolve hardware & OS specs preferring Beszel 0.21 `system_details`,
+ * falling back to legacy `systems.info`, `system_stats`, and `VITE_SYSTEM_META.hw`.
+ */
+export function resolveSystemSpecs(
+  system: System,
+  details?: SystemDetails | null,
+  latestStats?: StatsPayload,
+  meta?: SystemMetaEntry,
+): ResolvedSystemSpecs {
+  const info = system.info ?? {}
+  const os = details?.os ?? info.os
+  const baseOs = osMeta(os)
+  const osLabel = details?.os_name || baseOs.label
+  const osShort = shortOsName(details?.os_name, os)
+  const cores = details?.cores ?? info.c
+  const threads = details?.threads ?? info.t
+  const mem = memoryMetrics(info, details, latestStats)
+  const compactRam = formatCompactMemory(mem.totalBytes)
+
+  const pillParts: string[] = []
+  if (cores !== undefined && cores > 0) pillParts.push(`${cores}C`)
+  if (compactRam) pillParts.push(compactRam)
+
+  return {
+    hostname: details?.hostname || info.h || system.host,
+    os,
+    osLabel,
+    osShort,
+    osEmoji: baseOs.emoji,
+    kernel: details?.kernel || info.k,
+    arch: details?.arch,
+    cpuModel: details?.cpu || info.m,
+    cores,
+    threads,
+    sockets: details?.sockets,
+    podman: Boolean(details?.podman),
+    agentVersion: info.v,
+    memTotalBytes: mem.totalBytes,
+    memUsedBytes: mem.usedBytes,
+    memPercent: mem.percent,
+    memBuffCacheBytes: mem.buffCacheBytes,
+    hardwarePill: pillParts.length > 0 ? pillParts.join(' · ') : null,
+    hwSummary: meta?.hw,
+  }
 }
 
 /** Aggregate top-level stats across all systems for the dashboard header. */

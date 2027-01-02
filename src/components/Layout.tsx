@@ -4,6 +4,8 @@ import {
   Activity,
   Bell,
   Boxes,
+  Cog,
+  Globe,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -16,15 +18,27 @@ import clsx from 'clsx'
 import { useAuth } from '../auth/AuthContext'
 import { useTheme } from '../theme'
 import { NO_AUTH } from '../lib/pb'
-import { SystemsProvider } from '../hooks/SystemsContext'
+import { SystemsProvider, useSystems } from '../hooks/SystemsContext'
+import { useDocumentStatus } from '../hooks/useDocumentStatus'
 import ErrorBoundary from './ErrorBoundary'
 
 const nav = [
   { to: '/', label: '总览', icon: LayoutDashboard, end: true },
+  { to: '/network', label: '网络探测', icon: Globe },
   { to: '/traffic', label: '流量', icon: Activity },
+  { to: '/services', label: '服务', icon: Cog },
   { to: '/containers', label: '容器', icon: Boxes },
   { to: '/alerts', label: '报警', icon: Bell },
 ]
+
+function DocumentStatusSync() {
+  const { systems } = useSystems()
+  const downCount = systems.filter(
+    (s) => s.status !== 'up' && s.status !== 'paused',
+  ).length
+  useDocumentStatus(downCount)
+  return null
+}
 
 export default function Layout() {
   const { email, logout, isServiceAccount } = useAuth()
@@ -33,7 +47,6 @@ export default function Layout() {
   const { pathname } = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
-  // Close sidebar on route change (mobile)
   useEffect(() => {
     setSidebarOpen(false)
   }, [pathname])
@@ -140,6 +153,7 @@ export default function Layout() {
       </aside>
       <main className="mt-14 flex-1 p-6 md:mt-0 md:ml-56">
         <SystemsProvider>
+          <DocumentStatusSync />
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>

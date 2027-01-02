@@ -9,11 +9,13 @@ import {
 } from 'react'
 import { HAS_SERVICE_ACCOUNT, NO_AUTH, pb, SERVICE_ACCOUNT } from '../lib/pb'
 
+const MANUAL_AUTH_KEY = 'beszel-ui:manual-auth'
+
 interface AuthState {
   isAuthed: boolean
   isReady: boolean
   email: string | null
-  /** True when a build-time service account is in use; hides the logout button. */
+  /** True when the active session is the build-time readonly service account. */
   isServiceAccount: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => void
@@ -30,7 +32,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const init = async () => {
-      // NO_AUTH mode: skip all authentication, used for visual review only.
       if (NO_AUTH) {
         setIsAuthed(false)
         setEmail(null)
@@ -38,12 +39,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      // Service-account mode: always sign in with the build-time credentials,
-      // ignoring anything already in the auth store. The user never sees a
-      // login page in this mode.
+      // If the user explicitly logged in with a personal/admin account, preserve
+      // that session instead of immediately overwriting it with the service account.
+      const hasManualOverride =
+        typeof window !== 'undefined' &&
+        window.sessionStorage.getItem(MANUAL_AUTH_KEY) === '1' &&
+        pb.authStore.isValid
+
+      if (hasManualOverride) {
+        try {
+          await pb.collection('users').authRefresh()
+          setIsAuthed(pb.authStore.isValid)
+          setEmail((pb.authStore.record?.email as string | undefined) ?? null)
+          setIsReady(true)
+          return
+        } catch {
+          pb.authStore.clear()
+          window.sessionStorage.removeItem(MANUAL_AUTH_KEY)
+        }
+      }
+
       if (HAS_SERVICE_ACCOUNT && SERVICE_ACCOUNT.email && SERVICE_ACCOUNT.password) {
         try {
-          // Clear any stale token first so we always start fresh.
           pb.authStore.clear()
           await pb
             .collection('users')
@@ -59,8 +76,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      // Interactive mode: re-validate the stored token; if it is stale, the
-      // SDK clears it and the user is sent back to the login page.
       if (pb.authStore.isValid) {
         try {
           await pb.collection('users').authRefresh()
@@ -85,22 +100,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (mail: string, password: string) => {
     await pb.collection('users').authWithPassword(mail, password)
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(MANUAL_AUTH_KEY, '1')
+    }
   }, [])
 
   const logout = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(MANUAL_AUTH_KEY)
+    }
     pb.authStore.clear()
   }, [])
+
+  const isActiveServiceAccount = Boolean(
+    HAS_SERVICE_ACCOUNT &&
+      SERVICE_ACCOUNT.email &&
+      (!email || email.toLowerCase() === SERVICE_ACCOUNT.email.toLowerCase()),
+  )
 
   const value = useMemo(
     () => ({
       isAuthed,
       isReady,
       email,
-      isServiceAccount: HAS_SERVICE_ACCOUNT,
+      isServiceAccount: isActiveServiceAccount,
       login,
       logout,
     }),
-    [isAuthed, isReady, email, login, logout],
+    [isAuthed, isReady, email, isActiveServiceAccount, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

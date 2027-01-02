@@ -3,10 +3,11 @@ import {
   useSystems as useSystemsInternal,
   type SystemMeta,
 } from './useSystems'
-import type { System, SystemStat } from '../lib/types'
+import type { System, SystemDetails, SystemStat } from '../lib/types'
 
 interface SystemsState {
   systems: System[]
+  details: Map<string, SystemDetails>
   cpuTrail: Map<string, number[]>
   latestStats: Map<string, SystemStat['stats']>
   meta: Map<string, SystemMeta>
